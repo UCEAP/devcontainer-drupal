@@ -25,6 +25,12 @@ function devcontainer_post_create() {
 		gh codespace ports visibility 8080:public -c $CODESPACE_NAME
 	fi
 
+	# gh's login lives on the project's gh-config named volume.
+	# Codespaces sets GITHUB_TOKEN, so stay quiet there.
+	if [[ -z "$GITHUB_TOKEN" ]] && ! gh auth status --hostname github.com >/dev/null 2>&1; then
+		echo "[postCreate] WARNING: gh has no working login. Run 'gh auth login -p https -s project'; it persists across rebuilds." >&2
+	fi
+
 	# Run local devcontainer lifecycle scripts
 	if [ -x .devcontainer/postCreate.sh ]; then
 		.devcontainer/postCreate.sh
