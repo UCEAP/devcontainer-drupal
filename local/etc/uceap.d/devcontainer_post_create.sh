@@ -31,6 +31,14 @@ function devcontainer_post_create() {
 		echo "[postCreate] WARNING: gh has no working login. Run 'gh auth login -p https -s project'; it persists across rebuilds." >&2
 	fi
 
+	# Terminus's login lives on the project's terminus-cache named volume.
+	# `auth:whoami` exits 0 either way; it prints the account only when logged in.
+	if [[ -z "$(terminus auth:whoami 2>/dev/null)" ]]; then
+		echo "[postCreate] WARNING: Terminus has no login, so the steps that need Pantheon were skipped. Paste a machine token from the Pantheon dashboard with" >&2
+		echo "  read -rs TOKEN && terminus auth:login --machine-token=\"\$TOKEN\"; unset TOKEN" >&2
+		echo "then rebuild the container. The login persists across rebuilds." >&2
+	fi
+
 	# Run local devcontainer lifecycle scripts
 	if [ -x .devcontainer/postCreate.sh ]; then
 		.devcontainer/postCreate.sh
