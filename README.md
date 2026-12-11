@@ -22,7 +22,7 @@ gh auth login -p https -s project
 read -rs TOKEN && terminus auth:login --machine-token="$TOKEN"; unset TOKEN
 ```
 
-The Terminus line waits, silently, for you to paste a [machine token](https://docs.pantheon.io/machine-tokens) and press Enter, which keeps the token out of your shell history. Then rebuild the container. A new container has no logins, so its first build skips the steps that need Pantheon, such as downloading the site's files, and post-create warns about each missing login. The rebuild runs those steps.
+The Terminus line waits, silently, for you to paste a [machine token](https://docs.pantheon.io/machine-tokens) and press Enter, which keeps the token out of your shell history. Then rebuild the container. A new container has no logins, so its first build skips the steps that need Pantheon, such as downloading the site's files, and post-create warns about each missing login. Until you're set up, each new terminal lists what is still missing; run `uceap devcontainer-status` to see that list again. The rebuild runs those steps.
 
 Each project keeps the logins on named volumes, so they survive rebuilds. Its `docker-compose.yml` mounts one at `/home/vscode/.config/gh` for gh and one at `/home/vscode/.terminus/cache` for Terminus. The image creates both directories owned by `vscode`, so a new volume is writable.
 

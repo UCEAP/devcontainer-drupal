@@ -162,5 +162,12 @@ RUN GH_VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.co
 # helper (VS Code's forwarded one).
 RUN git config --system credential.https://github.com.helper '!/usr/local/bin/gh auth git-credential'
 
+# Each new interactive shell lists the setup still missing (`uceap
+# devcontainer-status`), because on-create's and post-create's warnings scroll
+# past in the creation log. Both shells read these files only when interactive.
+RUN hook='if [ -x /usr/local/bin/uceap ]; then /usr/local/bin/uceap devcontainer-status; fi' \
+    && printf '\n%s\n' "$hook" >> /etc/bash.bashrc \
+    && printf '\n%s\n' "$hook" >> /etc/zsh/zshrc
+
 # Copy our scripts and template files
 COPY local /usr/local/

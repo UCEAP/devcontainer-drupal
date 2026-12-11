@@ -61,6 +61,8 @@ function devcontainer_on_create() {
     sudo find web/sites/default/files -type f -exec chmod g+w {} +
   else
     echo "[onCreate] WARNING: skipped downloading the site's files: Terminus has no login." >&2
+    # devcontainer-status reminds each new shell to rebuild for them.
+    mkdir -p ~/.cache/uceap && touch ~/.cache/uceap/site-files-pending
   fi
 
   # The database image might be out of date so deploy any new changes from code
