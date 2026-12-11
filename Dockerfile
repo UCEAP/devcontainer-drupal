@@ -139,6 +139,10 @@ RUN curl -fsSL "https://github.com/atuinsh/atuin/releases/latest/download/atuin-
 # it initializes that directory as root:root regardless of what user your container normally runs as.
 RUN mkdir -p /home/vscode/.claude && chown vscode:vscode /home/vscode/.claude
 
+# Same for gh's config: projects keep the developer's in-container
+# `gh auth login` on a named volume at ~/.config/gh (UCEAP/myeap2#3118).
+RUN mkdir -p /home/vscode/.config/gh && chown -R vscode:vscode /home/vscode/.config
+
 # Our base image has an ancient version of gh cli in apt, so we download the latest version instead.
 # gh's asset names include the version, so read it from the releases/latest redirect
 # rather than api.github.com (rate-limited for unauthenticated CI runners).
@@ -146,6 +150,13 @@ RUN GH_VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.co
     && GH_VERSION=${GH_VERSION##*/v} \
     && GH_ARCH=$(uname -m | sed s/aarch64/arm64/ | sed s/x86_64/amd64/) \
     && curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${GH_ARCH}.tar.gz" | tar zx --no-same-owner --wildcards --absolute-names --transform 's,[^/]*,/usr/local,' '*/gh'
+
+# git's github.com credentials come from the developer's in-container
+# `gh auth login`. Set system-wide rather than with `gh auth setup-git`, which
+# writes ~/.gitconfig: dotfiles and the editor's container setup replace that
+# file. With no login, gh returns nothing and git falls through to the next
+# helper (VS Code's forwarded one).
+RUN git config --system credential.https://github.com.helper '!/usr/local/bin/gh auth git-credential'
 
 # Copy our scripts and template files
 COPY local /usr/local/
