@@ -49,14 +49,21 @@ function devcontainer_on_create() {
   chgrp www-data web/sites/default/files
   chmod g+s web/sites/default/files
 
-  # Download files
-  _terminus_login
-  TERMINUS_ENV="dev" terminus backup:get --element=files --to=files.tar.gz
-  tar zx --no-same-permissions --strip-components 1 -C web/sites/default/files -f files.tar.gz
-  rm files.tar.gz
-  # no-same-permissions doesn't seem to work so we fix it here
-  sudo find web/sites/default/files -type d -exec chmod g+ws {} +
-  sudo find web/sites/default/files -type f -exec chmod g+w {} +
+  # Download files. A new container has no Terminus login yet: skip this rather
+  # than fail, so the rest of the setup still runs; post-create says to log in
+  # and rebuild.
+  if _terminus_login; then
+    TERMINUS_ENV="dev" terminus backup:get --element=files --to=files.tar.gz
+    tar zx --no-same-permissions --strip-components 1 -C web/sites/default/files -f files.tar.gz
+    rm files.tar.gz
+    # no-same-permissions doesn't seem to work so we fix it here
+    sudo find web/sites/default/files -type d -exec chmod g+ws {} +
+    sudo find web/sites/default/files -type f -exec chmod g+w {} +
+  else
+    echo "[onCreate] WARNING: skipped downloading the site's files: Terminus has no login." >&2
+    # devcontainer-status reminds each new shell to rebuild for them.
+    mkdir -p ~/.cache/uceap && touch ~/.cache/uceap/site-files-pending
+  fi
 
   # The database image might be out of date so deploy any new changes from code
   vendor/bin/drush deploy

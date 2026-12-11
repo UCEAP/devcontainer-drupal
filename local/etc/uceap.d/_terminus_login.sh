@@ -1,11 +1,13 @@
 function _terminus_login() {
-	if [ -z "$TERMINUS_TOKEN" ]; then
-		# Fallback to DEVOPS_TERMINUS_TOKEN if personal token is not set (intended for Codespaces).
-		if [ -z "$DEVOPS_TERMINUS_TOKEN" ]; then
-			echo "Please set the TERMINUS_TOKEN environment variable."
-			exit 1
-		fi
-		export TERMINUS_TOKEN=$DEVOPS_TERMINUS_TOKEN
+	# CI passes a machine token. In a devcontainer, the developer's own login
+	# lives on the project's terminus-cache named volume (~/.terminus/cache),
+	# and `terminus auth:login` without a token logs in again from the token
+	# saved there.
+	if [ -n "$TERMINUS_TOKEN" ]; then
+		terminus auth:login --machine-token="$TERMINUS_TOKEN"
+	elif ! terminus auth:login; then
+		echo "Terminus has no login. Paste a machine token from the Pantheon dashboard:" >&2
+		echo "  read -rs TOKEN && terminus auth:login --machine-token=\"\$TOKEN\"; unset TOKEN" >&2
+		return 1
 	fi
-	terminus auth:login --machine-token=$TERMINUS_TOKEN
 }

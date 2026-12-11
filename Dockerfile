@@ -143,6 +143,10 @@ RUN mkdir -p /home/vscode/.claude && chown vscode:vscode /home/vscode/.claude
 # `gh auth login` on a named volume at ~/.config/gh (UCEAP/myeap2#3118).
 RUN mkdir -p /home/vscode/.config/gh && chown -R vscode:vscode /home/vscode/.config
 
+# Same for Terminus: projects keep the developer's own `terminus auth:login`
+# (machine token and session) on a named volume at ~/.terminus/cache.
+RUN mkdir -p /home/vscode/.terminus/cache && chown -R vscode:vscode /home/vscode/.terminus
+
 # Our base image has an ancient version of gh cli in apt, so we download the latest version instead.
 # gh's asset names include the version, so read it from the releases/latest redirect
 # rather than api.github.com (rate-limited for unauthenticated CI runners).
@@ -157,6 +161,13 @@ RUN GH_VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.co
 # file. With no login, gh returns nothing and git falls through to the next
 # helper (VS Code's forwarded one).
 RUN git config --system credential.https://github.com.helper '!/usr/local/bin/gh auth git-credential'
+
+# Each new interactive shell lists the setup still missing (`uceap
+# devcontainer-status`), because on-create's and post-create's warnings scroll
+# past in the creation log. Both shells read these files only when interactive.
+RUN hook='if [ -x /usr/local/bin/uceap ]; then /usr/local/bin/uceap devcontainer-status; fi' \
+    && printf '\n%s\n' "$hook" >> /etc/bash.bashrc \
+    && printf '\n%s\n' "$hook" >> /etc/zsh/zshrc
 
 # Copy our scripts and template files
 COPY local /usr/local/
